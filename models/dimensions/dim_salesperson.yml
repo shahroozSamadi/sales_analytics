@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_salesperson
+    description: "Salesperson reference across all source systems (TPH, XLP)."
+
+    columns:
+      - name: salesperson_key
+        description: "Surrogate key generated from salesperson_id and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: salesperson_id
+        description: "Salesperson identifier/code from the source system."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: salesperson_name
+        description: "Salesperson name."

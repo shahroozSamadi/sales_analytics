@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: dim_ship_to
+    description: "Ship-to locations by customer across all source systems (TPH, XLP)."
+
+    columns:
+      - name: ship_to_key
+        description: "Surrogate key generated from customer_id, ship_to_code, and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        description: "Internal customer identifier from the source system."
+        tests:
+          - not_null
+
+      - name: ship_to_code
+        description: "Ship-to code for the customer from the source system."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: ship_to_name
+        description: "Ship-to name."
+
+      - name: zipcode
+        description: "Ship-to postal code."
+
+      - name: state
+        description: "Ship-to state."
+
+      - name: salesperson_code
+        description: "Salesperson code associated with this ship-to."
+
+      - name: default_company
+        description: "Default company for this ship-to."
+
+      - name: default_warehouse
+        description: "Default warehouse for this ship-to."
+
+      - name: active_flag
+        description: "Indicates whether the ship-to is active in the source system."

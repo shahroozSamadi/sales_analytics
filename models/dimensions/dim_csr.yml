@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: dim_csr
+    description: "Customer Service Representatives across all source systems"
+
+    columns:
+      - name: csr_key
+        description: "Surrogate key generated from csr_id and source_key"
+        tests:
+          - unique
+          - not_null
+
+      - name: csr_id
+        description: "CSR identifier from source system"
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)"
+
+      - name: csr_name
+        description: "Full name of the CSR"

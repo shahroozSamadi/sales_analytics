@@ -1,0 +1,16 @@
+# dbt
+target/
+dbt_packages/
+logs/
+
+# dbt local profiles (contains credentials)
+profiles.yml
+
+# environment files
+.env
+
+# Python / OS / editor
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/

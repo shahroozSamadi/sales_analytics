@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: dim_operator
+    description: "Operator reference across all source systems (TPH, XLP)."
+
+    columns:
+      - name: operator_key
+        description: "Surrogate key generated from operator_id and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: operator_id
+        description: "Operator identifier from the source system."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: operator_name
+        description: "Operator name."
+
+      - name: operator_company
+        description: "Operator company."

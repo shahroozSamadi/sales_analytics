@@ -1,0 +1,170 @@
+version: 2
+
+sources:
+  - name: stg_com_tph
+    database: stg_com_tph
+    tables:
+      - name: prod_mast_glob
+      - name: cust_mast
+      - name: ship_to
+      - name: salesman
+      - name: vend_mast
+      - name: operator
+      - name: warehouse
+      - name: csr
+      - name: prod_type
+      - name: prod_class
+      - name: mfg_abbr
+      - name: cust_type
+
+  - name: stg_com_xlp
+    database: stg_com_xlp
+    tables:
+      - name: prod_mast_glob
+      - name: cust_mast
+      - name: ship_to
+      - name: salesman
+      - name: vend_mast
+      - name: operator
+      - name: warehouse
+      - name: csr
+      - name: prod_type
+      - name: prod_class
+      - name: mfg_abbr
+      - name: cust_type
+
+models:
+
+  - name: stg_mfg_abbr
+    description: "Staging model for manufacturer abbreviations"
+    columns:
+      - name: mfgabbr
+        description: "Manufacturer abbreviation code"
+        tests:
+          - not_null
+      - name: name
+        description: "Manufacturer full name"
+
+  - name: stg_prod_class
+    description: "Staging model for product classes"
+    columns:
+      - name: prodclass
+        description: "Product class code"
+        tests:
+          - not_null
+      - name: description
+        description: "Product class description"
+
+  - name: stg_prod_type
+    description: "Staging model for product types"
+    columns:
+      - name: prodtype
+        description: "Product type code"
+      - name: description
+        description: "Product type description"
+
+  - name: stg_cust_type
+    description: "Staging model for customer types"
+    columns:
+      - name: custtype
+        description: "Customer type code"
+      - name: description
+        description: "Customer type description"
+
+  - name: stg_cust_mast
+    description: "Staging model for customer master data"
+    columns:
+      - name: intcust
+        description: "Internal customer ID"
+      - name: extcust
+        description: "External customer code"
+      - name: custname
+        description: "Customer name"
+      - name: addressline1
+        description: "Address line 1"
+      - name: addressline2
+        description: "Address line 2"
+      - name: addressline3
+        description: "Address line 3"
+      - name: city
+        description: "City"
+      - name: state
+        description: "State"
+      - name: zipcode
+        description: "Zip code"
+      - name: salesman
+        description: "Salesperson code"
+      - name: custtype
+        description: "Customer type code"
+      - name: activeind
+        description: "Customer active indicator"
+      - name: companyid
+        description: "Company identifier"
+
+  - name: stg_salesman
+    description: "Staging model for salesperson data"
+    columns:
+      - name: salespersoncode
+        description: "Salesperson code"
+        tests:
+          - not_null
+      - name: name
+        description: "Salesperson name"
+
+  - name: stg_csr
+    description: "Staging model for CSR data"
+    columns:
+      - name: csr
+        description: "CSR code"
+      - name: csrname
+        description: "CSR full name"
+
+  - name: stg_vend_mast
+    description: "Staging model for vendor master data"
+    columns:
+      - name: vendornumber
+        description: "Vendor code"
+        tests:
+          - not_null
+      - name: name
+        description: "Vendor name"
+
+  - name: stg_operator
+    description: "Staging model for operator data"
+    columns:
+      - name: operator
+        description: "Operator code"
+      - name: name
+        description: "Operator name"
+      - name: company
+        description: "Company code"
+
+  - name: stg_warehouse
+    description: "Staging model for warehouse data"
+    columns:
+      - name: warehousenumber
+        description: "Warehouse code"
+      - name: name
+        description: "Warehouse name"
+
+  - name: stg_ship_to
+    description: "Staging model for ship-to locations"
+    columns:
+      - name: intcust
+        description: "Internal customer ID"
+      - name: shiptocode
+        description: "Ship-to code"
+      - name: shiptoname
+        description: "Ship-to name"
+      - name: zipcode
+        description: "Ship-to zip code"
+      - name: state
+        description: "Ship-to state"
+      - name: salesperson
+        description: "Salesperson code"
+      - name: defaultcompany
+        description: "Default company"
+      - name: defaultwarehouse
+        description: "Default warehouse"
+      - name: activeind
+        description: "Active indicator"

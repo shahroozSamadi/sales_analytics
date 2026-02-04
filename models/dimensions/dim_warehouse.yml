@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_warehouse
+    description: "Warehouse reference across all source systems (TPH, XLP)."
+
+    columns:
+      - name: warehouse_key
+        description: "Surrogate key generated from warehouse_id and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: warehouse_id
+        description: "Warehouse identifier from the source system."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: warehouse_name
+        description: "Warehouse name."

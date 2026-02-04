@@ -1,0 +1,128 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      Customer dimension built from stg_cust_mast (XLP + TPH combined).
+      Includes customer master attributes and a surrogate key generated from (customer_id, source_key).
+
+    columns:
+      - name: customer_key
+        description: "Surrogate key generated from customer_id and source_key"
+        tests:
+          - not_null
+          - unique
+
+      - name: customer_id
+        description: "Internal customer identifier from source system"
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["TPH", "XLP"]
+
+      - name: external_customer_id
+        description: "External customer code from source system"
+
+      - name: master_account_id
+        description: "Master account identifier if this customer rolls up under a master account"
+
+      - name: customer_name
+        description: "Customer name"
+
+      - name: address_1
+        description: "Customer address line 1"
+
+      - name: address_2
+        description: "Customer address line 2"
+
+      - name: address_3
+        description: "Customer address line 3"
+
+      - name: city
+        description: "Customer city"
+
+      - name: state
+        description: "Customer state"
+
+      - name: zipcode
+        description: "Customer zip code"
+
+      - name: create_date
+        description: "Customer create date in source system"
+
+      - name: company_id
+        description: "Company identifier from source system"
+
+      - name: salesman_id
+        description: "Salesperson code from source system"
+
+      - name: customer_class
+        description: "Customer class code"
+
+      - name: customer_type
+        description: "Customer type code"
+
+      - name: default_ship_to_code
+        description: "Default ship-to code"
+
+      - name: cod_indicator
+        description: "Cash on delivery indicator"
+
+      - name: creditmethod
+        description: "Credit method code"
+
+      - name: creditlimit
+        description: "Credit limit amount"
+
+      - name: terms_code
+        description: "Payment terms code"
+
+      - name: taxable_indicator
+        description: "Taxable flag/indicator"
+
+      - name: taxjurisdiction
+        description: "Tax jurisdiction code"
+
+      - name: tax_exempt_number
+        description: "Tax exempt number"
+
+      - name: statementtype
+        description: "Statement type"
+
+      - name: specialinstructions
+        description: "Special instructions text"
+
+      - name: arbalance
+        description: "Accounts receivable balance"
+
+      - name: last_order_number
+        description: "Last order number"
+
+      - name: last_order_date
+        description: "Last order date"
+
+      - name: listpricelevel
+        description: "List price level"
+
+      - name: standardpricelevel
+        description: "Standard price level"
+
+      - name: familypriceplan
+        description: "Family price plan"
+
+      - name: master_account_name
+        description: "Master account name"
+
+      - name: active_indicator
+        description: "Customer active flag"
+
+      - name: csr_id
+        description: >
+          CSR code associated with the customer.
+          Can be null/blank for some customers (so we do NOT enforce not_null or relationships test here).

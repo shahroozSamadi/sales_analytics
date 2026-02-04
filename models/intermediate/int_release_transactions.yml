@@ -1,0 +1,15 @@
+models:
+  - name: int_release_transactions
+    description: "Line-level sales transactions enriched with header information"
+    columns:
+      - name: release_number
+        tests:
+          - not_null
+      - name: line_number
+        tests:
+          - not_null
+      - name: source_key
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['XLP', 'TPH']

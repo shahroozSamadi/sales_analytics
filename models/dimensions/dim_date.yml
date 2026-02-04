@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      Calendar date dimension generated in ClickHouse. One row per day.
+      Use date_key (YYYYMMDD) to join facts, and use attributes like year, month, quarter,
+      iso_week, week_start_date, and month_start_date for reporting.
+
+    columns:
+      - name: date_key
+        description: "Surrogate key in YYYYMMDD format."
+        tests:
+          - unique
+          - not_null
+
+      - name: date_day
+        description: "The actual calendar date."
+        tests:
+          - unique
+          - not_null
+
+      - name: year
+        description: "Calendar year (e.g., 2026)."
+
+      - name: quarter
+        description: "Calendar quarter (1-4)."
+
+      - name: month
+        description: "Calendar month number (1-12)."
+
+      - name: day_of_month
+        description: "Day of month (1-31)."
+
+      - name: day_of_week
+        description: "Day of week (1=Mon .. 7=Sun)."
+
+      - name: iso_week
+        description: "ISO week number."
+
+      - name: year_month
+        description: "Year-month label (YYYY-MM)."
+
+      - name: month_name_year
+        description: "Month label (e.g., Jan 2026)."
+
+      - name: day_name
+        description: "Day name (e.g., Monday)."
+
+      - name: week_start_date
+        description: "Start of week date (Monday)."
+
+      - name: month_start_date
+        description: "Start of month date."
+
+      - name: quarter_start_date
+        description: "Start of quarter date."
+
+      - name: year_start_date
+        description: "Start of year date."
+
+      - name: is_weekend
+        description: "True if Saturday/Sunday."

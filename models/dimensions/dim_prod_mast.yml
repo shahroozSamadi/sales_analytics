@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: dim_prod_mast
+    description: "Standalone product master dimension across all source systems (TPH, XLP)."
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - intprod
+            - source_key
+
+    columns:
+      - name: product_key
+        description: "Surrogate key generated from intprod and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: intprod
+        description: "Internal product identifier."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: exprod
+        description: "External/display product number."
+
+      - name: alternateprodno
+        description: "Alternate product number."
+
+      - name: description1
+        description: "Primary product description."
+
+      - name: description2
+        description: "Secondary product description."
+
+      - name: createdate
+        description: "Product create date."
+
+      - name: mfgabbr
+        description: "Manufacturer abbreviation."
+
+      - name: pricingclass
+        description: "Pricing class code."
+
+      - name: prodclass
+        description: "Product class code (natural FK)."
+
+      - name: prodtype
+        description: "Product type code (natural FK)."
+
+      - name: globalabccode
+        description: "Global ABC classification code."
+
+      - name: supersededby
+        description: "Superseded by product code."
+
+      - name: listprice
+        description: "List price."
+
+      - name: newlistprice
+        description: "New list price."
+
+      - name: newlistpricedate
+        description: "New list price effective date."
+
+      - name: coreprice
+        description: "Core price."
+
+      - name: newcoreprice
+        description: "New core price."
+
+      - name: newcorecost
+        description: "New core cost."
+
+      - name: corecost
+        description: "Core cost."
+
+      - name: primaryvendor
+        description: "Primary vendor code (natural FK)."
+
+      - name: primaryvendorcost
+        description: "Primary vendor cost."
+
+      - name: poum
+        description: "Purchase unit of measure."
+
+      - name: poummult
+        description: "Purchase unit of measure multiplier."

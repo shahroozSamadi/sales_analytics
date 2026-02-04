@@ -1,0 +1,278 @@
+sources:
+  - name: stg_com_xlp
+    database: stg_com_xlp
+    tables:
+      - name: release_header
+        description: "XLP company release header transactions"
+  - name: stg_com_tph
+    database: stg_com_tph
+    tables:
+      - name: release_header
+        description: "TPH company release header transactions"
+
+models:
+  - name: stg_release_header
+    description: "Unified release header transactions from XLP and TPH companies, containing order header information including customer details, shipping information, invoice totals, and order status. Includes data from the last 2 years."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - Release_Number
+            - Invoice_Date
+            - Source_Key
+    columns:
+      # Order Identifiers
+      - name: Release_Number
+        description: "Unique release number identifier for the order"
+        data_type: String
+        tests:
+          - not_null
+      - name: Order_Number
+        description: "Original order number associated with this release"
+        data_type: String
+      - name: Invoice_Number
+        description: "Invoice number generated for this release"
+        data_type: String
+      - name: Customer_PO
+        description: "Customer's purchase order number"
+        data_type: String
+      - name: Consolidated_Release_No
+        description: "Consolidated release number if multiple releases combined"
+        data_type: String
+      - name: Master_CMR_Release_No
+        description: "Master credit memo release number reference"
+        data_type: String
+      
+      # Company and Location
+      - name: Company_Number
+        description: "Company number identifier"
+        data_type: String
+        tests:
+          - not_null
+      - name: Warehouse
+        description: "Warehouse fulfilling the order"
+        data_type: String
+      - name: Shipping_Branch
+        description: "Branch responsible for shipping"
+        data_type: String
+      
+      # Customer Information
+      - name: Customer_ID
+        description: "Internal customer identifier"
+        data_type: String
+        tests:
+          - not_null
+      - name: External_Customer
+        description: "External customer identifier or code"
+        data_type: String
+      
+      # Ship-To Information
+      - name: ShipTo_Code
+        description: "Ship-to location code"
+        data_type: String
+      - name: ShipTo_Name
+        description: "Name of the ship-to location or recipient"
+        data_type: String
+      - name: ShipTo_Address1
+        description: "Ship-to address line 1"
+        data_type: String
+      - name: ShipTo_Address2
+        description: "Ship-to address line 2"
+        data_type: String
+      - name: ShipTo_Address3
+        description: "Ship-to address line 3"
+        data_type: String
+      - name: ShipTo_City
+        description: "Ship-to city"
+        data_type: String
+      - name: ShipTo_State
+        description: "Ship-to state or province"
+        data_type: String
+      - name: ShipTo_ZipCode
+        description: "Ship-to ZIP or postal code"
+        data_type: String
+      - name: Map_Location
+        description: "Geographic map location reference for shipping"
+        data_type: String
+      
+      # Order Status and Counts
+      - name: Order_Status
+        description: "Current status of the order (e.g., open, shipped, invoiced, cancelled)"
+        data_type: String
+      - name: Number_Of_Lines
+        description: "Total number of line items in the order"
+        data_type: Integer
+      - name: Number_Of_Releases
+        description: "Total number of releases for this order"
+        data_type: Integer
+      
+      # Date Fields
+      - name: Invoice_Date
+        description: "Date the invoice was created"
+        data_type: Date
+        tests:
+          - not_null
+      - name: Ship_Date
+        description: "Date the order was shipped"
+        data_type: Date
+      - name: Order_Date
+        description: "Date the order was placed"
+        data_type: Date
+      - name: As_Of_Date
+        description: "As-of date for reporting or processing"
+        data_type: Date
+      - name: Cash_Discount_Date
+        description: "Date by which payment must be received to qualify for cash discount"
+        data_type: Date
+      - name: Invoice_Accounting_Month
+        description: "Accounting month for invoice recognition"
+        data_type: String
+      
+      # Time Fields
+      - name: Order_Time
+        description: "Time the order was placed"
+        data_type: String
+      - name: Verify_Time
+        description: "Time the order was verified"
+        data_type: String
+      
+      # Personnel
+      - name: CSR
+        description: "Customer Service Representative handling the order"
+        data_type: String
+      - name: Operator
+        description: "System operator who processed the order"
+        data_type: String
+      - name: Salesman
+        description: "Primary salesperson for the order"
+        data_type: String
+      - name: Salesman2
+        description: "Secondary salesperson for the order"
+        data_type: String
+      - name: Operator_For_Void
+        description: "Operator who voided the order (if applicable)"
+        data_type: String
+      
+      # Order Attributes
+      - name: Order_Source
+        description: "Source of the order (e.g., phone, web, EDI, in-person)"
+        data_type: String
+      - name: Transaction_Code
+        description: "Transaction type code"
+        data_type: String
+      - name: Order_Type
+        description: "Type of order (e.g., stock, special, return)"
+        data_type: String
+      
+      # Financial Amounts
+      - name: Merchandise_Amount
+        description: "Total merchandise amount before tax"
+        data_type: Decimal
+      - name: Invoice_Cost
+        description: "Total cost of goods on the invoice"
+        data_type: Decimal
+      - name: Total_Invoice_Amount
+        description: "Grand total invoice amount including tax"
+        data_type: Decimal
+        tests:
+          - not_null
+      - name: Tax_Base
+        description: "Base amount subject to tax"
+        data_type: Decimal
+      - name: Tax_Amount
+        description: "Total tax amount"
+        data_type: Decimal
+      - name: Total_Discount_Amount
+        description: "Total discount amount applied to order"
+        data_type: Decimal
+      - name: Cash_Discount_Amount
+        description: "Cash discount amount if paid by discount date"
+        data_type: Decimal
+      
+      # Discount Percentages
+      - name: Total_Discount_Percentage
+        description: "Total discount percentage applied"
+        data_type: Decimal
+      - name: Cash_Discount_Percentage
+        description: "Cash discount percentage available"
+        data_type: Decimal
+      
+      # Tax Information
+      - name: Tax_Jurisdiction
+        description: "Tax jurisdiction code for tax calculation"
+        data_type: String
+      
+      # Terms and Payment
+      - name: Terms_Code
+        description: "Payment terms code (e.g., NET30, 2/10NET30)"
+        data_type: String
+      
+      # Instructions and Notes
+      - name: Special_Instructions
+        description: "Special handling or delivery instructions"
+        data_type: String
+      - name: Comments
+        description: "General comments or notes about the order"
+        data_type: String
+      - name: Complete_Order_Message
+        description: "Message related to order completion"
+        data_type: String
+      
+      # Indicators and Flags
+      - name: Credit_Hold_Indicator
+        description: "Indicator if order is on credit hold (Y/N)"
+        data_type: String
+      - name: COD_Indicator
+        description: "Indicator if this is a cash-on-delivery order (Y/N)"
+        data_type: String
+      - name: Complete_Ship_Indicator
+        description: "Indicator if order must ship complete (all or nothing)"
+        data_type: String
+      - name: Invoice_Indicator
+        description: "Invoice status indicator"
+        data_type: String
+      
+      # Price Level and Demand
+      - name: Demand_Price_Level_Order
+        description: "Demand-based price level for the order"
+        data_type: String
+      
+      # Origin References
+      - name: Origin_V_Applied
+        description: "Origin verification applied indicator"
+        data_type: String
+      - name: Origin_V_Referenced
+        description: "Origin verification reference"
+        data_type: String
+      
+      # External System References
+      - name: ACX_Confirmation_Num
+        description: "ACX system confirmation number"
+        data_type: String
+      
+      # Source Tracking
+      - name: Source_Key
+        description: "Source company identifier - either 'XLP' or 'TPH'"
+        data_type: String
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['XLP', 'TPH']
+
+    # Model-level metadata
+    meta:
+      data_retention: "2 years from invoice date"
+      refresh_frequency: "Daily"
+      primary_key: ["Release_Number", "Source_Key"]
+      grain: "One row per release/invoice per source company"
+      filters:
+        - "_peerdb_is_deleted = 0"
+        - "_cdatasync_deleted = 0"
+      
+    # Relationships
+    relationships:
+      - type: "one_to_many"
+        to_model: "stg_release_line"
+        join_keys:
+          - Release_Number
+          - Source_Key
+        description: "A release header can have multiple line items"

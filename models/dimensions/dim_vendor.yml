@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_vendor
+    description: "Vendor master reference across all source systems (TPH, XLP)."
+
+    columns:
+      - name: vendor_key
+        description: "Surrogate key generated from vendor_id and source_key."
+        tests:
+          - unique
+          - not_null
+
+      - name: vendor_id
+        description: "Vendor identifier from the source system."
+        tests:
+          - not_null
+
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)."
+        tests:
+          - not_null
+
+      - name: vendor_name
+        description: "Vendor name."

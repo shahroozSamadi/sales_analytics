@@ -1,0 +1,288 @@
+sources:
+  - name: stg_com_xlp
+    database: stg_com_xlp
+    tables:
+      - name: release_line
+        description: "XLP company release line transactions"
+  - name: stg_com_tph
+    database: stg_com_tph
+    tables:
+      - name: release_line
+        description: "TPH company release line transactions"
+
+models:
+  - name: stg_release_line
+    description: "Unified release line transactions from XLP and TPH companies, containing order line details including product information, quantities, pricing, and costs. Includes data from the last 2 years."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - Release_Number
+            - Line_Number
+            - Source_Key
+            - Invoice_Date
+    columns:
+      # Date Fields
+      - name: Invoice_Date
+        description: "Invoice date for the order line"
+        data_type: Date
+        tests:
+          - not_null
+      - name: Due_Date
+        description: "Due date for the order fulfillment"
+        data_type: Date
+      - name: Original_Order_Date
+        description: "Original order date when first placed"
+        data_type: Date
+      
+      # Order Identifiers
+      - name: Release_Number
+        description: "Unique order/release number identifier"
+        data_type: String
+        tests:
+          - not_null
+      - name: Line_Number
+        description: "Line item number within the order"
+        data_type: Int64
+        tests:
+          - not_null
+      - name: Original_Order_Number
+        description: "Reference to original order if this is a reorder or modification"
+        data_type: String
+      - name: Original_Line_Number
+        description: "Original line number if this line was modified or reordered"
+        data_type: Int64
+      
+      # Customer Information
+      - name: Customer_ID
+        description: "Internal customer identifier"
+        data_type: String
+      - name: Company_Number
+        description: "Company number identifier"
+        data_type: String
+      
+      # Product Identifiers
+      - name: Internal_Product
+        description: "Internal product identifier"
+        data_type: String
+      - name: External_Product
+        description: "External product identifier"
+        data_type: String
+      - name: Kit_Master_Product
+        description: "Master product number for kit items"
+        data_type: String
+      
+      # Product Classification
+      - name: Product_Class
+        description: "Product classification or category"
+        data_type: String
+      - name: Vehicle_Year
+        description: "Vehicle year for automotive parts"
+        data_type: Int64
+      - name: Vehicle_Make
+        description: "Vehicle make for automotive parts"
+        data_type: String
+      - name: Vehicle_Model
+        description: "Vehicle model for automotive parts"
+        data_type: String
+      - name: Engine_Type
+        description: "Engine type for automotive parts"
+        data_type: String
+      
+      # Quantity Fields
+      - name: Ordered_Quantity
+        description: "Original quantity ordered"
+        data_type: Int64
+      - name: Open_Quantity
+        description: "Quantity still open/unfulfilled"
+        data_type: Int64
+      - name: Invoiced_Quantity
+        description: "Quantity that has been invoiced"
+        data_type: Int64
+      - name: In_Pick_Quantity
+        description: "Quantity currently in picking process"
+        data_type: Int64
+      - name: Cancelled_Quantity
+        description: "Quantity that was cancelled"
+        data_type: Int64
+      - name: Verified_Short_Quantity
+        description: "Quantity verified as short/unavailable"
+        data_type: Int64
+      - name: Credit_Quantity
+        description: "Quantity credited back to customer"
+        data_type: Int64
+      - name: Core_Credit_Quantity
+        description: "Core quantity credited back"
+        data_type: Int64
+      - name: Quantity_Multiplier
+        description: "Quantity multiplier for unit conversions"
+        data_type: Int64
+      - name: Available_Quantity
+        description: "Quantity available in inventory"
+        data_type: Int64
+      - name: On_Dock_Quantity
+        description: "Quantity currently on the dock"
+        data_type: Int64
+      - name: Source_PO_Quantity
+        description: "Quantity on source purchase order"
+        data_type: Int64
+      
+      # Unit of Measure
+      - name: Unit_Of_Measure
+        description: "Unit of measure (e.g., EA, CS, BX)"
+        data_type: String
+      
+      # Pricing Fields
+      - name: Unit_Price
+        description: "Price per unit sold to customer"
+        data_type: Decimal
+      - name: Extended_Price
+        description: "Total line price (unit price * quantity)"
+        data_type: Decimal
+      - name: Release_Line_ListPrice
+        description: "List price for the product"
+        data_type: Decimal
+      - name: Core_Price
+        description: "Core charge price per unit"
+        data_type: Decimal
+      - name: Extended_Core_Price
+        description: "Total core price for the line"
+        data_type: Decimal
+      - name: Pre_Bundle_Price
+        description: "Price before bundle discounts applied"
+        data_type: Decimal
+      - name: Pre_Override_Price
+        description: "Price before manual override was applied"
+        data_type: Decimal
+      - name: Price_Override
+        description: "Manual price override amount"
+        data_type: Decimal
+      - name: Rebate_Price_Level
+        description: "Price at rebate price level"
+        data_type: Decimal
+      - name: Pre_Override_Core_Price
+        description: "Core price before override was applied"
+        data_type: Decimal
+      
+      # Cost Fields
+      - name: Unit_Cost
+        description: "Cost per unit for inventory valuation"
+        data_type: Decimal
+      - name: Core_Cost
+        description: "Core cost per unit"
+        data_type: Decimal
+      - name: Avg_Core_Cost
+        description: "Average core cost"
+        data_type: Decimal
+      - name: Extended_Core_Cost
+        description: "Total core cost for the line"
+        data_type: Decimal
+      - name: PO_Cost
+        description: "Purchase order cost"
+        data_type: Decimal
+      - name: Original_Unload_Cost
+        description: "Original unload cost"
+        data_type: Decimal
+      - name: Original_Load_Cost
+        description: "Original load cost"
+        data_type: Decimal
+      - name: GL_Cost
+        description: "General ledger cost"
+        data_type: Decimal
+      - name: Extended_GL_Cost
+        description: "Extended general ledger cost for the line"
+        data_type: Decimal
+      
+      # Pricing Attributes
+      - name: Price_Level
+        description: "Price level code assigned to customer"
+        data_type: String
+      - name: Price_Source
+        description: "Source of the pricing (e.g., contract, list, promotion)"
+        data_type: String
+      - name: Price_Indicator
+        description: "Price indicator/flag"
+        data_type: String
+      - name: Discount_Percentage
+        description: "Discount percentage applied to line"
+        data_type: Decimal
+      - name: Commission_Percentage
+        description: "Commission percentage for sales rep"
+        data_type: Decimal
+      - name: Pricing_Bundle_Code
+        description: "Code for pricing bundle if applicable"
+        data_type: String
+      
+      # Tax Fields
+      - name: Taxable_Indicator
+        description: "Indicator if line is taxable (Y/N)"
+        data_type: String
+      - name: Line_Tax_Amount
+        description: "Tax amount for the line"
+        data_type: Decimal
+      - name: GST_Line_Tax_Amount
+        description: "GST (Goods and Services Tax) amount for the line"
+        data_type: Decimal
+      
+      # Indicators and Flags
+      - name: Return_Indicator
+        description: "Indicator if this is a return transaction"
+        data_type: String
+      - name: Kit_Indicator
+        description: "Indicator if product is part of a kit"
+        data_type: String
+      - name: Drop_Ship_Indicator
+        description: "Indicator if this is a drop ship order"
+        data_type: String
+      - name: Core_Warranty_Exchange
+        description: "Core warranty exchange indicator"
+        data_type: String
+      
+      # Vendor and Sourcing
+      - name: Vendor_Number
+        description: "Vendor number for drop ship or special orders"
+        data_type: String
+      - name: Source_From_Warehouse
+        description: "Warehouse code to source product from"
+        data_type: String
+      - name: Source_From_Vendor
+        description: "Vendor to source product from"
+        data_type: String
+      
+      # Location Fields
+      - name: Warehouse_Location
+        description: "Warehouse location for the release"
+        data_type: String
+      - name: Warehouse
+        description: "Warehouse identifier (derived from company number)"
+        data_type: String
+      
+      # Transaction Type
+      - name: Line_TNX_Type
+        description: "Line transaction type code"
+        data_type: String
+      
+      # Time Fields
+      - name: Original_Order_Time
+        description: "Time when original order was placed"
+        data_type: String
+      
+      # Other Fields
+      - name: Core_Category_Weight
+        description: "Weight category for core items"
+        data_type: Decimal
+      
+      # Source Tracking
+      - name: Source_Key
+        description: "Source company identifier - either 'XLP' or 'TPH'"
+        data_type: String
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['XLP', 'TPH']
+
+    # Model-level metadata
+    meta:
+      data_retention: "2 years from invoice date"
+      refresh_frequency: "Daily"
+      primary_key: ["Release_Number", "Line_Number", "Source_Key"]
+      grain: "One row per order line item per source company"
