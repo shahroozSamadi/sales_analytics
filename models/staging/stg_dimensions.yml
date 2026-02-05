@@ -34,14 +34,12 @@ sources:
       - name: cust_type
 
 models:
-
   - name: stg_mfg_abbr
     description: "Staging model for manufacturer abbreviations"
     columns:
       - name: mfgabbr
         description: "Manufacturer abbreviation code"
-        tests:
-          - not_null
+        tests: [not_null]
       - name: name
         description: "Manufacturer full name"
 
@@ -50,8 +48,7 @@ models:
     columns:
       - name: prodclass
         description: "Product class code"
-        tests:
-          - not_null
+        tests: [not_null]
       - name: description
         description: "Product class description"
 
@@ -60,6 +57,7 @@ models:
     columns:
       - name: prodtype
         description: "Product type code"
+        tests: [not_null]
       - name: description
         description: "Product type description"
 
@@ -68,6 +66,7 @@ models:
     columns:
       - name: custtype
         description: "Customer type code"
+        tests: [not_null]
       - name: description
         description: "Customer type description"
 
@@ -101,15 +100,19 @@ models:
       - name: companyid
         description: "Company identifier"
 
-  - name: stg_salesman
+  - name: stg_salesperson
     description: "Staging model for salesperson data"
     columns:
-      - name: salespersoncode
+      - name: salesperson_id
         description: "Salesperson code"
         tests:
           - not_null
-      - name: name
+      - name: salesperson_name
         description: "Salesperson name"
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)"
+        tests:
+          - not_null
 
   - name: stg_csr
     description: "Staging model for CSR data"
@@ -119,15 +122,19 @@ models:
       - name: csrname
         description: "CSR full name"
 
-  - name: stg_vend_mast
+  - name: stg_vendor
     description: "Staging model for vendor master data"
     columns:
-      - name: vendornumber
+      - name: vendor_id
         description: "Vendor code"
         tests:
           - not_null
-      - name: name
+      - name: vendor_name
         description: "Vendor name"
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)"
+        tests:
+          - not_null
 
   - name: stg_operator
     description: "Staging model for operator data"
@@ -168,3 +175,57 @@ models:
         description: "Default warehouse"
       - name: activeind
         description: "Active indicator"
+
+  - name: stg_prod_mast_glob
+    description: "Staging product master table for XLP and TPH (unioned), includes source_key."
+    columns:
+      - name: intprod
+        description: "Internal product code"
+        tests: [not_null]
+      - name: exprod
+        description: "External/display product code (SKU)"
+      - name: alternateprodno
+        description: "Alternate product number"
+      - name: description1
+        description: "Product description line 1"
+      - name: description2
+        description: "Product description line 2"
+      - name: createdate
+        description: "Product create date"
+      - name: mfgabbr
+        description: "Manufacturer abbreviation"
+      - name: listprice
+        description: "List price"
+      - name: newlistprice
+        description: "New list price"
+      - name: newlistpricedate
+        description: "New list price effective date"
+      - name: coreprice
+        description: "Core price"
+      - name: newcoreprice
+        description: "New core price"
+      - name: newcorecost
+        description: "New core cost"
+      - name: pricingclass
+        description: "Pricing class code"
+      - name: prodclass
+        description: "Product class code"
+      - name: prodtype
+        description: "Product type code"
+      - name: supersededby
+        description: "Superseded-by product reference"
+      - name: corecost
+        description: "Core cost"
+      - name: globalabccode
+        description: "Global ABC classification code"
+      - name: primaryvendor
+        description: "Primary vendor code"
+      - name: primaryvendorcost
+        description: "Primary vendor cost"
+      - name: poum
+        description: "Purchase unit of measure"
+      - name: poummult
+        description: "Purchase UOM multiplier"
+      - name: source_key
+        description: "Source system identifier (TPH, XLP)"
+        tests: [not_null]
