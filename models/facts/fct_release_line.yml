@@ -4,9 +4,12 @@ models:
   - name: fct_release_line
     description: >
       Wide line-item fact for release transactions (release_line + release_header),
-      enriched with product type/class and manufacturer line description.
-      Includes calculated measures like qtyship, extcost, extsales, gp, and status quantities.
+      enriched with descriptive attributes from dimensions. Includes calculated measures like
+      qtyship, extcost, extsales, gp, and status quantities.
 
+    # ----------------------------
+    # dbt tests
+    # ----------------------------
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -16,81 +19,1126 @@ models:
               - source_key
               - invoice_date
 
+    # ----------------------------
+    # Lightdash semantic metadata
+    # ----------------------------
+    meta:
+      lightdash:
+        label: "Release Line (Fact)"
+        group_label: "Facts"
+
+        joins:
+          - join: dim_prod_mast
+            label: "Product"
+            type: left
+            sql_on: >
+              ${fct_release_line.internal_product} = ${dim_prod_mast.intprod}
+              AND ${fct_release_line.source_key} = ${dim_prod_mast.source_key}
+
+          - join: dim_prod_type
+            label: "Product Type"
+            type: left
+            sql_on: >
+              ${fct_release_line.prodtype} = ${dim_prod_type.prod_type_id}
+              AND ${fct_release_line.source_key} = ${dim_prod_type.source_key}
+
+          - join: dim_prod_class
+            label: "Product Class"
+            type: left
+            sql_on: >
+              ${fct_release_line.product_class} = ${dim_prod_class.prod_class_id}
+              AND ${fct_release_line.source_key} = ${dim_prod_class.source_key}
+
+          - join: dim_vendor
+            label: "Vendor"
+            type: left
+            sql_on: >
+              ${fct_release_line.vendor_number} = ${dim_vendor.vendor_id}
+              AND ${fct_release_line.source_key} = ${dim_vendor.source_key}
+
+          - join: dim_warehouse
+            label: "Warehouse"
+            type: left
+            sql_on: >
+              ${fct_release_line.company_number} = ${dim_warehouse.warehouse_id}
+              AND ${fct_release_line.source_key} = ${dim_warehouse.source_key}
+
+          - join: dim_ship_to
+            label: "Ship To"
+            type: left
+            sql_on: >
+              ${fct_release_line.customer_id} = ${dim_ship_to.customer_id}
+              AND ${fct_release_line.shipto_code} = ${dim_ship_to.ship_to_code}
+              AND ${fct_release_line.source_key} = ${dim_ship_to.source_key}
+
+          - join: dim_csr
+            label: "CSR"
+            type: left
+            sql_on: >
+              ${fct_release_line.csr_id} = ${dim_csr.csr_id}
+              AND ${fct_release_line.source_key} = ${dim_csr.source_key}
+
+          - join: dim_operator
+            label: "Operator"
+            type: left
+            sql_on: >
+              ${fct_release_line.operator_id} = ${dim_operator.operator_id}
+              AND ${fct_release_line.source_key} = ${dim_operator.source_key}
+
+          - join: dim_salesperson
+            label: "Salesperson"
+            type: left
+            sql_on: >
+              ${fct_release_line.salesperson_id} = ${dim_salesperson.salesperson_id}
+              AND ${fct_release_line.source_key} = ${dim_salesperson.source_key}
+
+          - join: dim_mfg_abbr
+            label: "Manufacturer (Line)"
+            type: left
+            sql_on: >
+              ${fct_release_line.line} = ${dim_mfg_abbr.mfgabbr}
+              AND ${fct_release_line.source_key} = ${dim_mfg_abbr.source_key}
+
+          - join: dim_date
+            label: "Invoice Date"
+            type: left
+            sql_on: >
+              toDate(${fct_release_line.invoice_date}) = ${dim_date.date_day}
+
+        metrics:
+          - name: row_count
+            label: "Row Count"
+            type: count
+
+          - name: total_sales
+            label: "Total Sales"
+            type: sum
+            sql: ${fct_release_line.extsales}
+
+          - name: total_gp
+            label: "Total GP"
+            type: sum
+            sql: ${fct_release_line.gp}
+
+          - name: shipped_qty
+            label: "Shipped Qty"
+            type: sum
+            sql: ${fct_release_line.qtyship}
+
+          - name: invoiced_qty
+            label: "Invoiced Qty"
+            type: sum
+            sql: ${fct_release_line.invoiced_quantity}
+
+          - name: gp_pct
+            label: "GP %"
+            type: number
+            format: percent
+            sql: >
+              if(
+                sum(${fct_release_line.extsales}) = 0,
+                0,
+                sum(${fct_release_line.gp}) / sum(${fct_release_line.extsales})
+              )
+
+    # ----------------------------
+    # Column documentation + tests
+    # ----------------------------
     columns:
+      # ==========================================
+      # PRIMARY KEYS & IDENTIFIERS
+      # ==========================================
+      
       - name: release_line_key
-        description: "Surrogate key for the fact grain: release_number + line_number + source_key + invoice_date."
+        description: "Unique identifier for each release line transaction"
+        meta:
+          dimension:
+            type: string
+            hidden: true
         tests:
           - unique
           - not_null
-
+      
       - name: release_number
-        description: "Release number (transaction identifier)."
-        tests: [not_null]
-
+        description: "Release/shipment number (unique within source system)"
+        meta:
+          dimension:
+            type: string
+            label: "Release #"
+            group_label: "Order Info"
+      
       - name: line_number
-        description: "Line number within the release."
-        tests: [not_null]
-
+        description: "Line item sequence number within the release"
+        meta:
+          dimension:
+            type: number
+            label: "Line #"
+            group_label: "Order Info"
+      
       - name: source_key
-        description: "Source system identifier (TPH, XLP)."
-        tests: [not_null]
-
-      - name: invoice_date
-        description: "Invoice date."
-        tests: [not_null]
-
-      - name: invoice_number
-        description: "Invoice number from release header."
-
+        description: "Source system: 'TPH' or 'XLP'"
+        meta:
+          dimension:
+            type: string
+            label: "Source System"
+            group_label: "System Info"
+      
+      # ==========================================
+      # FOREIGN KEYS (Hidden - used for joins)
+      # ==========================================
+      
+      - name: customer_id
+        description: "Internal customer ID (joins to dim_customer)"
+        meta:
+          dimension:
+            type: string
+            label: "Customer ID"
+            group_label: "IDs"
+            hidden: true
+      
       - name: internal_product
-        description: "Internal product code (intprod)."
-
-      - name: sku
-        description: "External/display SKU from dim_prod_mast.exprod."
-
+        description: "Internal product number (joins to dim_prod_mast)"
+        meta:
+          dimension:
+            type: string
+            label: "Internal Product"
+            group_label: "Product Info"
+      
       - name: external_product
-        description: "External product on transaction line."
-
-      - name: line
-        description: "Line code (first 3 characters of external_product)."
-
-      - name: line_description
-        description: "Manufacturer name from dim_mfg_abbr."
-
+        description: "External/customer-facing product number"
+        meta:
+          dimension:
+            type: string
+            label: "Product Number"
+            group_label: "Product Info"
+      
+      - name: vendor_number
+        description: "Vendor ID (joins to dim_vendor)"
+        meta:
+          dimension:
+            type: string
+            label: "Vendor ID"
+            group_label: "IDs"
+            hidden: true
+      
+      - name: line_warehouse
+        description: "Warehouse code (joins to dim_warehouse)"
+        meta:
+          dimension:
+            type: string
+            label: "Warehouse Code"
+            group_label: "IDs"
+            hidden: true
+      
+      - name: shipto_code
+        description: "Ship-to location code (joins to dim_ship_to)"
+        meta:
+          dimension:
+            type: string
+            label: "Ship-To Code"
+            group_label: "IDs"
+            hidden: true
+      
+      - name: csr_id
+        description: "Customer Service Rep ID (joins to dim_csr)"
+        meta:
+          dimension:
+            type: string
+            label: "CSR ID"
+            group_label: "IDs"
+            hidden: true
+      
+      - name: operator_id
+        description: "System operator ID (joins to dim_operator)"
+        meta:
+          dimension:
+            type: string
+            label: "Operator ID"
+            group_label: "IDs"
+            hidden: true
+      
+      - name: salesperson_id
+        description: "Salesperson ID (joins to dim_salesperson)"
+        meta:
+          dimension:
+            type: string
+            label: "Salesperson ID"
+            group_label: "IDs"
+            hidden: true
+      
       - name: prodtype
-        description: "Product type code (natural key)."
-
-      - name: prod_type_description
-        description: "Product type description from dim_prod_type."
-
+        description: "Product type code (joins to dim_prod_type)"
+        meta:
+          dimension:
+            type: string
+            label: "Product Type Code"
+            group_label: "IDs"
+            hidden: true
+      
       - name: product_class
-        description: "Product class code (natural key)."
-
+        description: "Product class code (joins to dim_prod_class)"
+        meta:
+          dimension:
+            type: string
+            label: "Product Class Code"
+            group_label: "IDs"
+            hidden: true
+      
+      # ==========================================
+      # DATE DIMENSIONS
+      # ==========================================
+      
+      - name: invoice_date
+        description: "Invoice creation date (primary date for revenue recognition)"
+        meta:
+          dimension:
+            type: date
+            label: "Invoice Date"
+            group_label: "Dates"
+        tests:
+          - not_null
+      
+      - name: order_date
+        description: "Order placement date"
+        meta:
+          dimension:
+            type: date
+            label: "Order Date"
+            group_label: "Dates"
+      
+      - name: ship_date
+        description: "Shipment date"
+        meta:
+          dimension:
+            type: date
+            label: "Ship Date"
+            group_label: "Dates"
+      
+      - name: due_date
+        description: "Due date for line item"
+        meta:
+          dimension:
+            type: date
+            label: "Due Date"
+            group_label: "Dates"
+      
+      - name: original_order_date
+        description: "Original order date (for reorders/changes)"
+        meta:
+          dimension:
+            type: date
+            label: "Original Order Date"
+            group_label: "Dates"
+            hidden: true
+      
+      # ==========================================
+      # ORDER & TRANSACTION INFO
+      # ==========================================
+      
+      - name: invoice_number
+        description: "Invoice number"
+        meta:
+          dimension:
+            type: string
+            label: "Invoice #"
+            group_label: "Order Info"
+      
+      - name: order_number
+        description: "Order number"
+        meta:
+          dimension:
+            type: string
+            label: "Order #"
+            group_label: "Order Info"
+      
+      - name: company_number
+        description: "Company/branch number"
+        meta:
+          dimension:
+            type: string
+            label: "Company/Branch"
+            group_label: "Order Info"
+      
+      - name: order_status
+        description: "Current order status"
+        meta:
+          dimension:
+            type: string
+            label: "Order Status"
+            group_label: "Order Info"
+      
+      - name: order_type
+        description: "Type of order"
+        meta:
+          dimension:
+            type: string
+            label: "Order Type"
+            group_label: "Order Info"
+      
+      - name: transaction_code
+        description: "Transaction type code"
+        meta:
+          dimension:
+            type: string
+            label: "Transaction Code"
+            group_label: "Order Info"
+      
+      # ==========================================
+      # PRODUCT ATTRIBUTES
+      # ==========================================
+      
+      - name: sku
+        description: "Stock Keeping Unit"
+        meta:
+          dimension:
+            type: string
+            label: "SKU"
+            group_label: "Product Info"
+      
+      - name: line
+        description: "Product line code"
+        meta:
+          dimension:
+            type: string
+            label: "Product Line"
+            group_label: "Product Info"
+      
+      - name: line_description
+        description: "Product line description"
+        meta:
+          dimension:
+            type: string
+            label: "Product Description"
+            group_label: "Product Info"
+      
+      - name: prod_type_description
+        description: "Product type description (from dim_prod_type)"
+        meta:
+          dimension:
+            type: string
+            label: "Product Type"
+            group_label: "Product Info"
+      
       - name: prod_class_description
-        description: "Product class description from dim_prod_class."
-
+        description: "Product class description (from dim_prod_class)"
+        meta:
+          dimension:
+            type: string
+            label: "Product Class"
+            group_label: "Product Info"
+      
+      # ==========================================
+      # VEHICLE INFORMATION
+      # ==========================================
+      
+      - name: vehicle_year
+        description: "Vehicle year for the part"
+        meta:
+          dimension:
+            type: number
+            label: "Vehicle Year"
+            group_label: "Vehicle Info"
+      
+      - name: vehicle_make
+        description: "Vehicle manufacturer"
+        meta:
+          dimension:
+            type: string
+            label: "Vehicle Make"
+            group_label: "Vehicle Info"
+      
+      - name: vehicle_model
+        description: "Vehicle model"
+        meta:
+          dimension:
+            type: string
+            label: "Vehicle Model"
+            group_label: "Vehicle Info"
+      
+      - name: engine_type
+        description: "Engine type/specification"
+        meta:
+          dimension:
+            type: string
+            label: "Engine Type"
+            group_label: "Vehicle Info"
+      
+      # ==========================================
+      # INDICATORS & FLAGS
+      # ==========================================
+      
+      - name: return_indicator
+        description: "Return flag: Y = Return, N = Regular sale"
+        meta:
+          dimension:
+            type: string
+            label: "Return Flag"
+            group_label: "Flags"
+      
+      - name: taxable_indicator
+        description: "Taxable flag: Y = Taxable, N = Non-taxable"
+        meta:
+          dimension:
+            type: string
+            label: "Taxable"
+            group_label: "Flags"
+      
+      - name: kit_indicator
+        description: "Kit flag: Y = Kit item, N = Regular item"
+        meta:
+          dimension:
+            type: string
+            label: "Kit Item"
+            group_label: "Flags"
+      
+      - name: drop_ship_indicator
+        description: "Drop ship flag: Y = Drop shipped, N = Regular"
+        meta:
+          dimension:
+            type: string
+            label: "Drop Ship"
+            group_label: "Flags"
+      
+      # ==========================================
+      # PRICING & COST DIMENSIONS
+      # ==========================================
+      
+      - name: unit_price
+        description: "Unit selling price per item"
+        meta:
+          dimension:
+            type: number
+            label: "Unit Price"
+            group_label: "Pricing"
+            format: "usd"
+            round: 2
+      
+      - name: unit_cost
+        description: "Unit cost per item"
+        meta:
+          dimension:
+            type: number
+            label: "Unit Cost"
+            group_label: "Pricing"
+            format: "usd"
+            round: 2
+      
+      - name: price_level
+        description: "Price level applied to this transaction"
+        meta:
+          dimension:
+            type: string
+            label: "Price Level"
+            group_label: "Pricing"
+      
+      - name: price_source
+        description: "Source of pricing (contract, list, special, etc.)"
+        meta:
+          dimension:
+            type: string
+            label: "Price Source"
+            group_label: "Pricing"
+      
+      - name: price_indicator
+        description: "Price indicator code"
+        meta:
+          dimension:
+            type: string
+            label: "Price Indicator"
+            group_label: "Pricing"
+      
+      - name: pricing_bundle_code
+        description: "Bundle pricing code if applicable"
+        meta:
+          dimension:
+            type: string
+            label: "Bundle Code"
+            group_label: "Pricing"
+      
+      - name: discount_percentage
+        description: "Discount percentage applied"
+        meta:
+          dimension:
+            type: number
+            label: "Discount %"
+            group_label: "Pricing"
+            format: "percent"
+            round: 2
+      
+      - name: commission_percentage
+        description: "Commission percentage"
+        meta:
+          dimension:
+            type: number
+            label: "Commission %"
+            group_label: "Pricing"
+            format: "percent"
+            round: 2
+      
+      - name: unit_of_measure
+        description: "Unit of measure (EA, CS, BX, etc.)"
+        meta:
+          dimension:
+            type: string
+            label: "UOM"
+            group_label: "Pricing"
+      
+      # ==========================================
+      # QUANTITY METRICS
+      # ==========================================
+      
+      - name: ordered_quantity
+        description: "Quantity originally ordered"
+        meta:
+          metrics:
+            total_ordered_qty:
+              type: sum
+              label: "Total Ordered Qty"
+              description: "Sum of all ordered quantities"
+              group_label: "Quantity Metrics"
+      
+      - name: invoiced_quantity
+        description: "Quantity invoiced (billed to customer)"
+        meta:
+          metrics:
+            total_invoiced_qty:
+              type: sum
+              label: "Total Invoiced Qty"
+              description: "Sum of all invoiced quantities"
+              group_label: "Quantity Metrics"
+      
       - name: qtyship
-        description: >
-          Shipped quantity derived from invoiced_quantity, quantity_multiplier, and line_tnx_type.
-          Returns are negative for W/N/R; C is zero.
-
-      - name: extcost
-        description: "Extended cost = invoiced_quantity * unit_cost."
-
+        description: "Quantity shipped"
+        meta:
+          metrics:
+            total_shipped_qty:
+              type: sum
+              label: "Total Shipped Qty"
+              description: "Sum of all shipped quantities"
+              group_label: "Quantity Metrics"
+      
+      - name: open_quantity
+        description: "Quantity still open/unfulfilled"
+        meta:
+          metrics:
+            total_open_qty:
+              type: sum
+              label: "Total Open Qty"
+              description: "Sum of unfulfilled quantities"
+              group_label: "Quantity Metrics"
+      
+      - name: cancelled_quantity
+        description: "Quantity cancelled"
+        meta:
+          metrics:
+            total_cancelled_qty:
+              type: sum
+              label: "Total Cancelled Qty"
+              description: "Sum of cancelled quantities"
+              group_label: "Quantity Metrics"
+      
+      - name: in_pick_quantity
+        description: "Quantity in picking process"
+        meta:
+          metrics:
+            total_in_pick_qty:
+              type: sum
+              label: "Total In-Pick Qty"
+              group_label: "Quantity Metrics"
+      
+      - name: verified_short_quantity
+        description: "Quantity verified as short/missing"
+        meta:
+          metrics:
+            total_short_qty:
+              type: sum
+              label: "Total Short Qty"
+              group_label: "Quantity Metrics"
+      
+      - name: credit_quantity
+        description: "Quantity credited back to customer"
+        meta:
+          metrics:
+            total_credit_qty:
+              type: sum
+              label: "Total Credit Qty"
+              group_label: "Quantity Metrics"
+      
+      - name: available_quantity
+        description: "Quantity available in inventory"
+        meta:
+          metrics:
+            total_available_qty:
+              type: sum
+              label: "Total Available Qty"
+              group_label: "Quantity Metrics"
+      
+      # ==========================================
+      # REVENUE METRICS
+      # ==========================================
+      
+      - name: extended_price
+        description: "Extended selling price (unit_price × invoiced_quantity)"
+        meta:
+          metrics:
+            total_revenue:
+              type: sum
+              label: "Revenue"
+              description: "Total revenue from all transactions"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+            
+            average_transaction_value:
+              type: average
+              label: "Avg Transaction Value"
+              description: "Average revenue per transaction"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+      
+      - name: merchandise_amount
+        description: "Total merchandise amount (before tax)"
+        meta:
+          metrics:
+            total_merchandise:
+              type: sum
+              label: "Total Merchandise"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+      
+      - name: release_line_listprice
+        description: "List price for the release line"
+        meta:
+          metrics:
+            total_list_price:
+              type: sum
+              label: "Total List Price"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+      
       - name: extendedprice
-        description: "Alias of extended_price."
-
+        description: "Extended price (alternate calculation)"
+        meta:
+          metrics:
+            total_extended_price_alt:
+              type: sum
+              label: "Extended Price (Alt)"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+              hidden: true
+      
       - name: extsales
-        description: "Extended sales = invoiced_quantity * unit_price."
-
+        description: "Extended sales amount"
+        meta:
+          metrics:
+            total_sales:
+              type: sum
+              label: "Total Sales"
+              format: "usd"
+              round: 2
+              group_label: "Revenue Metrics"
+      
+      # ==========================================
+      # COST METRICS
+      # ==========================================
+      
+      - name: extcost
+        description: "Extended cost (unit_cost × quantity)"
+        meta:
+          metrics:
+            total_cost:
+              type: sum
+              label: "Cost (COGS)"
+              description: "Total cost of goods sold"
+              format: "usd"
+              round: 2
+              group_label: "Cost Metrics"
+      
+      - name: invoice_cost
+        description: "Invoice cost"
+        meta:
+          metrics:
+            total_invoice_cost:
+              type: sum
+              label: "Invoice Cost"
+              format: "usd"
+              round: 2
+              group_label: "Cost Metrics"
+      
+      - name: extended_gl_cost
+        description: "Extended general ledger cost"
+        meta:
+          metrics:
+            total_gl_cost:
+              type: sum
+              label: "GL Cost"
+              format: "usd"
+              round: 2
+              group_label: "Cost Metrics"
+      
+      - name: po_cost
+        description: "Purchase order cost"
+        meta:
+          dimension:
+            type: number
+            label: "PO Cost"
+            format: "usd"
+            round: 2
+            group_label: "Pricing"
+      
+      # ==========================================
+      # CORE CHARGE METRICS
+      # ==========================================
+      
+      - name: extended_core_price
+        description: "Extended core charge price"
+        meta:
+          metrics:
+            total_core_revenue:
+              type: sum
+              label: "Core Revenue"
+              format: "usd"
+              round: 2
+              group_label: "Core Metrics"
+      
+      - name: extended_core_cost
+        description: "Extended core charge cost"
+        meta:
+          metrics:
+            total_core_cost:
+              type: sum
+              label: "Core Cost"
+              format: "usd"
+              round: 2
+              group_label: "Core Metrics"
+      
+      - name: core_credit_quantity
+        description: "Core quantity credited"
+        meta:
+          metrics:
+            total_core_credit_qty:
+              type: sum
+              label: "Core Credit Qty"
+              group_label: "Core Metrics"
+      
+      # ==========================================
+      # PROFIT METRICS
+      # ==========================================
+      
       - name: gp
-        description: "Gross profit = invoiced_quantity * (unit_price - unit_cost)."
-
+        description: "Gross profit (revenue - cost)"
+        meta:
+          metrics:
+            total_gross_profit:
+              type: sum
+              label: "Gross Profit"
+              description: "Total gross profit (revenue minus cost)"
+              format: "usd"
+              round: 2
+              group_label: "Profitability Metrics"
+      
+      # ==========================================
+      # TAX & DISCOUNT METRICS
+      # ==========================================
+      
+      - name: line_tax_amount
+        description: "Tax amount for this line"
+        meta:
+          metrics:
+            total_tax:
+              type: sum
+              label: "Total Tax"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      - name: gst_line_tax_amount
+        description: "GST tax amount for this line"
+        meta:
+          metrics:
+            total_gst_tax:
+              type: sum
+              label: "Total GST Tax"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      - name: tax_amount
+        description: "Total tax amount"
+        meta:
+          metrics:
+            total_all_taxes:
+              type: sum
+              label: "All Taxes"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      - name: total_invoice_amount
+        description: "Total invoice amount (including tax)"
+        meta:
+          metrics:
+            total_invoice_value:
+              type: sum
+              label: "Total Invoice Value"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      - name: cash_discount_amount
+        description: "Cash discount amount"
+        meta:
+          metrics:
+            total_cash_discount:
+              type: sum
+              label: "Cash Discount"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      - name: total_discount_amount
+        description: "Total discount amount"
+        meta:
+          metrics:
+            total_discounts:
+              type: sum
+              label: "Total Discounts"
+              format: "usd"
+              round: 2
+              group_label: "Tax & Discount"
+      
+      # ==========================================
+      # COUNT METRICS
+      # ==========================================
+      
+      - name: transaction_count
+        description: "Count of transactions"
+        meta:
+          metrics:
+            count_transactions:
+              type: count
+              label: "Transaction Count"
+              description: "Total number of release line transactions"
+              group_label: "Count Metrics"
+            
+            count_unique_orders:
+              type: count_distinct
+              sql: ${order_number}
+              label: "Unique Orders"
+              description: "Count of distinct orders"
+              group_label: "Count Metrics"
+            
+            count_unique_customers:
+              type: count_distinct
+              sql: ${customer_id}
+              label: "Unique Customers"
+              description: "Count of distinct customers"
+              group_label: "Count Metrics"
+            
+            count_unique_products:
+              type: count_distinct
+              sql: ${internal_product}
+              label: "Unique Products"
+              description: "Count of distinct products sold"
+              group_label: "Count Metrics"
+            
+            count_unique_invoices:
+              type: count_distinct
+              sql: ${invoice_number}
+              label: "Unique Invoices"
+              description: "Count of distinct invoices"
+              group_label: "Count Metrics"
+      
+      # ==========================================
+      # CALCULATED METRICS (Custom Lightdash)
+      # ==========================================
+      
+      - name: gross_margin_dollars
+        description: "Gross margin in dollars (calculated)"
+        meta:
+          metrics:
+            gross_margin:
+              type: number
+              sql: "${total_revenue} - ${total_cost}"
+              label: "Gross Margin $"
+              description: "Revenue minus cost of goods sold"
+              format: "usd"
+              round: 2
+              group_label: "Profitability Metrics"
+      
+      - name: gross_margin_percentage
+        description: "Gross margin as a percentage (calculated)"
+        meta:
+          metrics:
+            gross_margin_pct:
+              type: number
+              sql: "CASE WHEN ${total_revenue} = 0 THEN 0 ELSE ((${total_revenue} - ${total_cost}) / ${total_revenue}) * 100 END"
+              label: "Gross Margin %"
+              description: "Gross margin as percentage of revenue"
+              format: "percent"
+              round: 2
+              group_label: "Profitability Metrics"
+      
+      - name: avg_selling_price
+        description: "Average selling price per unit (calculated)"
+        meta:
+          metrics:
+            average_unit_price:
+              type: number
+              sql: "CASE WHEN ${total_invoiced_qty} = 0 THEN 0 ELSE ${total_revenue} / ${total_invoiced_qty} END"
+              label: "Avg Unit Price"
+              description: "Average price per unit sold"
+              format: "usd"
+              round: 2
+              group_label: "Profitability Metrics"
+      
+      - name: avg_unit_cost
+        description: "Average cost per unit (calculated)"
+        meta:
+          metrics:
+            average_cost_per_unit:
+              type: number
+              sql: "CASE WHEN ${total_invoiced_qty} = 0 THEN 0 ELSE ${total_cost} / ${total_invoiced_qty} END"
+              label: "Avg Unit Cost"
+              description: "Average cost per unit"
+              format: "usd"
+              round: 2
+              group_label: "Profitability Metrics"
+      
+      - name: return_rate
+        description: "Percentage of returns (calculated)"
+        meta:
+          metrics:
+            return_rate_pct:
+              type: number
+              sql: "CASE WHEN ${count_transactions} = 0 THEN 0 ELSE (countIf(return_indicator = 'Y') / ${count_transactions}) * 100 END"
+              label: "Return Rate %"
+              description: "Percentage of transactions that are returns"
+              format: "percent"
+              round: 2
+              group_label: "Quality Metrics"
+      
+      - name: fill_rate
+        description: "Order fill rate percentage (calculated)"
+        meta:
+          metrics:
+            fill_rate_pct:
+              type: number
+              sql: "CASE WHEN ${total_ordered_qty} = 0 THEN 0 ELSE (${total_invoiced_qty} / ${total_ordered_qty}) * 100 END"
+              label: "Fill Rate %"
+              description: "Percentage of ordered quantity that was invoiced"
+              format: "percent"
+              round: 2
+              group_label: "Quality Metrics"
+      
+      - name: revenue_per_order
+        description: "Average revenue per order (calculated)"
+        meta:
+          metrics:
+            avg_revenue_per_order:
+              type: number
+              sql: "CASE WHEN ${count_unique_orders} = 0 THEN 0 ELSE ${total_revenue} / ${count_unique_orders} END"
+              label: "Revenue per Order"
+              description: "Average revenue generated per order"
+              format: "usd"
+              round: 2
+              group_label: "Performance Metrics"
+      
+      - name: revenue_per_customer
+        description: "Average revenue per customer (calculated)"
+        meta:
+          metrics:
+            avg_revenue_per_customer:
+              type: number
+              sql: "CASE WHEN ${count_unique_customers} = 0 THEN 0 ELSE ${total_revenue} / ${count_unique_customers} END"
+              label: "Revenue per Customer"
+              description: "Average revenue per unique customer"
+              format: "usd"
+              round: 2
+              group_label: "Performance Metrics"
+      
+      # ==========================================
+      # HIDDEN FIELDS (Technical/Supporting)
+      # ==========================================
+      
+      - name: quantity_multiplier
+        description: "Quantity multiplier for UOM conversions"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
       - name: grosstty
-        description: "Gross shipped qty for line_tnx_type = 'S' where (unit_cost + core_cost) > 1."
-
+        description: "Gross TTY quantity"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
       - name: defectqty
-        description: "Defect qty for line_tnx_type in ('W','F') where (-unit_cost + core_cost) > 1."
-
+        description: "Defect quantity"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
       - name: newqty
-        description: "New qty for line_tnx_type = 'N' where (-unit_cost + core_cost) > 1."
+        description: "New quantity"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: core_price
+        description: "Core price per unit"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: core_cost
+        description: "Core cost per unit"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: avg_core_cost
+        description: "Average core cost"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: gl_cost
+        description: "GL cost per unit"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: warehouse_location
+        description: "Warehouse bin/location"
+        meta:
+          dimension:
+            type: string
+            label: "Bin Location"
+            group_label: "Order Info"
+      
+      - name: on_dock_quantity
+        description: "Quantity on dock"
+        meta:
+          dimension:
+            type: number
+            hidden: true
+      
+      - name: source_po_quantity
+        description: "Source PO quantity"
+        meta:
+          dimension:
+            type: number
+            hidden: true

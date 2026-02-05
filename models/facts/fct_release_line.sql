@@ -17,6 +17,7 @@ select
     x.order_number,
     x.company_number,
 
+    -- dates
     x.invoice_date,
     x.order_date,
     x.ship_date,
@@ -43,6 +44,22 @@ select
     x.csr as csr_id,
     x.header_operator as operator_id,
     x.salesman as salesperson_id,
+
+    -- ===== descriptive attributes from dimensions (NEW) =====
+    v.vendor_name as vendor_name,
+
+    w.warehouse_name as warehouse_name,
+
+    s.ship_to_name as ship_to_name,
+    s.state as ship_to_state,
+    s.zipcode as ship_to_zipcode,
+
+    csr.csr_name as csr_name,
+
+    op.operator_name as operator_name,
+    op.operator_company as operator_company,
+
+    sm.salesperson_name as salesperson_name,
 
     -- measures (quantities)
     x.ordered_quantity,
@@ -168,23 +185,23 @@ left join {{ ref('dim_prod_type') }} pt
     on pt.prod_type_id = p.prodtype
    and pt.source_key = x.source_key
 
--- vendor (kept for future attributes; not selected now)
+-- vendor
 left join {{ ref('dim_vendor') }} v
     on v.vendor_id = x.vendor_number
    and v.source_key = x.source_key
 
--- warehouse (kept for future attributes; not selected now)
+-- warehouse
 left join {{ ref('dim_warehouse') }} w
     on w.warehouse_id = x.company_number
    and w.source_key = x.source_key
 
--- ship-to (kept for future attributes; not selected now)
+-- ship-to
 left join {{ ref('dim_ship_to') }} s
     on s.customer_id = x.header_customer_id
    and s.ship_to_code = x.shipto_code
    and s.source_key = x.source_key
 
--- csr (kept for future attributes; not selected now)
+-- csr
 left join {{ ref('dim_csr') }} csr
     on csr.csr_id = x.csr
    and csr.source_key = x.source_key
@@ -194,12 +211,12 @@ left join {{ ref('dim_mfg_abbr') }} mfg
     on mfg.mfg_abbr = left(x.external_product, 3)
    and mfg.source_key = x.source_key
 
--- operator (kept for future attributes; not selected now)
+-- operator
 left join {{ ref('dim_operator') }} op
     on op.operator_id = x.header_operator
    and op.source_key = x.source_key
 
--- salesperson (kept for future attributes; not selected now)
+-- salesperson
 left join {{ ref('dim_salesperson') }} sm
     on sm.salesperson_id = x.salesman
    and sm.source_key = x.source_key
